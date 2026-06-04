@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AVE Living · Zoho CRM Implementation Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Spline+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1410;
+    --paper: #f6f2ea;
+    --paper-deep: #ede6d8;
+    --line: #d8cdb8;
+    --muted: #8a7d68;
+
+    --c-final:    #6a4f7a;
+    --c-contract: #7a5c2e;
+    --c-team:     #b08a3e;
+    --c-p1:       #3b6e5f;
+    --c-p2:       #5a8a6e;
+    --c-p3:       #4a6b8a;
+    --c-p4:       #8a4a5e;
+    --c-hyper:    #9a8a6a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Spline Sans', sans-serif;
+    line-height: 1.5;
+    padding: 32px 24px 64px;
+    background-image: radial-gradient(circle at 1px 1px, rgba(0,0,0,0.025) 1px, transparent 0);
+    background-size: 22px 22px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+
+  header { border-bottom: 2px solid var(--ink); padding-bottom: 18px; margin-bottom: 26px; }
+  .eyebrow { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  h1 { font-family: 'Fraunces', serif; font-weight: 600; font-size: 38px; line-height: 1.05; margin: 6px 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 14px; }
+
+  .controls {
+    background: var(--paper-deep);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px 22px;
+    margin-bottom: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 22px;
+  }
+  .ctrl-label { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 600; display: block; margin-bottom: 7px; }
+  input[type="date"] {
+    font-family: 'Spline Sans', sans-serif;
+    font-size: 16px;
+    padding: 10px 14px;
+    border: 1.5px solid var(--ink);
+    border-radius: 9px;
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .ctrl-note { font-size: 13px; color: var(--muted); max-width: 360px; }
+  .duration-pill {
+    font-family: 'Fraunces', serif;
+    font-size: 15px; font-weight: 600;
+    background: var(--ink); color: var(--paper);
+    padding: 8px 16px; border-radius: 999px;
+  }
+
+  h2 { font-family: 'Fraunces', serif; font-weight: 600; font-size: 22px; margin: 36px 0 16px; letter-spacing: -0.01em; }
+
+  /* Milestone summary */
+  .milestones { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .ms-card { background: var(--paper-deep); border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 10px; padding: 14px 16px; }
+  .ms-card .date { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 600; }
+  .ms-card .name { font-size: 13px; font-weight: 600; margin-top: 2px; }
+  .ms-card .desc { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+
+  /* Calendar */
+  .cal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+  .month { background: var(--paper-deep); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .month-head { background: var(--ink); color: var(--paper); padding: 10px 16px; font-family: 'Fraunces', serif; font-size: 17px; font-weight: 600; }
+  .dow { display: grid; grid-template-columns: repeat(7, 1fr); padding: 8px 8px 2px; }
+  .dow span { text-align: center; font-size: 10px; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; padding: 4px 8px 12px; }
+  .day { aspect-ratio: 1 / 0.92; border-radius: 6px; font-size: 12px; padding: 4px 0 0 5px; position: relative; color: var(--ink); }
+  .day.empty { background: transparent; }
+  .day.phase { color: #fff; font-weight: 500; }
+  .day.weekend:not(.phase) { color: #b3a78f; }
+  .day .mstar {
+    position: absolute; bottom: 2px; left: 4px;
+    font-size: 11px; line-height: 1;
+  }
+  .day.today { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+  /* Legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 14px 0 4px; }
+  .lg { display: flex; align-items: center; gap: 7px; font-size: 12.5px; }
+  .sw { width: 15px; height: 15px; border-radius: 4px; }
+  .sw.dot { border-radius: 50%; width: 12px; height: 12px; }
+
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  @media print { body { background: #fff; } .controls { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">AVE Living · xponential Digital · Zoho CRM &amp; RevOps</div>
+    <h1>Implementation Calendar</h1>
+    <div class="sub">A four-month delivery plan that recalculates from your product finalisation date.</div>
+  </header>
+
+  <div class="controls">
+    <div>
+      <label class="ctrl-label" for="finalDate">Product Finalisation Date</label>
+      <input type="date" id="finalDate" value="2026-06-15">
+    </div>
+    <div class="ctrl-note">
+      Product finalisation triggers a 2-week window to contract execution. Execution then triggers the 2-week Zoho team assignment, and the four delivery months follow from there.
+    </div>
+    <div class="duration-pill" id="span-pill">—</div>
+  </div>
+
+  <h2>Key Milestones</h2>
+  <div class="milestones" id="ms"></div>
+
+  <h2>Calendar</h2>
+  <div class="legend">
+    <div class="lg"><span class="sw" style="background:var(--c-final)"></span>Product Finalisation (2 wks)</div>
+    <div class="lg"><span class="sw" style="background:var(--c-team)"></span>Team Assignment (2 wks)</div>
+    <div class="lg"><span class="sw" style="background:var(--c-p1)"></span>Phase 1 · Discovery &amp; Foundation</div>
+    <div class="lg"><span class="sw" style="background:var(--c-p2)"></span>Phase 2 · Automation &amp; Marketing</div>
+    <div class="lg"><span class="sw" style="background:var(--c-p3)"></span>Phase 3 · Integrations</div>
+    <div class="lg"><span class="sw" style="background:var(--c-p4)"></span>Phase 4 · Analytics, UAT &amp; Go-Live</div>
+    <div class="lg"><span class="sw" style="background:var(--c-hyper)"></span>Hypercare (30 days)</div>
+    <div class="lg"><span style="font-size:13px">★</span>Milestone</div>
+  </div>
+  <div class="cal-grid" id="cal"></div>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const fmtFull = d => d.toLocaleDateString('en-US',{weekday:'short',month:'long',day:'numeric',year:'numeric'});
+const fmtShort = d => d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const addDays = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+const addMonths = (d,n) => { const x=new Date(d); const day=x.getDate(); x.setMonth(x.getMonth()+n); if(x.getDate()<day) x.setDate(0); return x; };
+const sameDay = (a,b) => a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
+const between = (d,a,b) => d>=stripT(a) && d<=stripT(b);
+const stripT = d => new Date(d.getFullYear(),d.getMonth(),d.getDate());
+
+function compute(finalStr){
+  const finalisation = stripT(new Date(finalStr+'T00:00:00'));
+  const sig = addDays(finalisation,14);
+  const kickoff   = addDays(sig,14);
+  const p1End     = addMonths(kickoff,1);
+  const p2End     = addMonths(kickoff,2);
+  const p3End     = addMonths(kickoff,3);
+  const goLive    = addMonths(kickoff,4);
+  const hyperEnd  = addDays(goLive,30);
+
+  const phases = [
+    {name:'Product Finalisation', start:finalisation, end:addDays(sig,-1),     color:'var(--c-final)'},
+    {name:'Team Assignment', start:sig,    end:addDays(kickoff,-1), color:'var(--c-team)'},
+    {name:'Phase 1',         start:kickoff,end:addDays(p1End,-1),   color:'var(--c-p1)'},
+    {name:'Phase 2',         start:p1End,  end:addDays(p2End,-1),   color:'var(--c-p2)'},
+    {name:'Phase 3',         start:p2End,  end:addDays(p3End,-1),   color:'var(--c-p3)'},
+    {name:'Phase 4',         start:p3End,  end:addDays(goLive,-1),  color:'var(--c-p4)'},
+    {name:'Hypercare',       start:goLive, end:hyperEnd,            color:'var(--c-hyper)'},
+  ];
+
+  const milestones = [
+    {date:finalisation, name:'Product Finalisation', desc:'Solution scope, modules & configuration approach locked in. Triggers the contract execution window.'},
+    {date:sig,     name:'Contract Execution', desc:'Contract signed 2 weeks after finalisation. Engagement begins.'},
+    {date:kickoff, name:'Zoho Team Assigned · Kickoff', desc:'2-week assignment window complete. Discovery begins.'},
+    {date:p1End,   name:'Post-Discovery Sign-off', desc:'Phase 1 complete: CRM data model, roles & pipeline config.'},
+    {date:p2End,   name:'Automation Live', desc:'Phase 2 complete: lead routing, nurture journeys, comms automation.'},
+    {date:p3End,   name:'Integration Build Complete', desc:'Phase 3 complete: Oscar PMS & Yardi sync, web/ads, enrichment, bidding.'},
+    {date:goLive,  name:'Go-Live', desc:'Phase 4 complete: dashboards, UAT, training, production cutover.'},
+    {date:hyperEnd,name:'Hypercare Ends', desc:'30-day stabilization complete. Steady-state operation.'},
+  ];
+
+  return {finalisation, sig, kickoff, goLive, hyperEnd, phases, milestones};
+}
+
+function phaseFor(day, phases){
+  for(const p of phases){ if(between(day,p.start,p.end)) return p; }
+  return null;
+}
+
+function render(){
+  const finalStr = document.getElementById('finalDate').value;
+  if(!finalStr) return;
+  const data = compute(finalStr);
+  const today = stripT(new Date());
+
+  // span pill
+  document.getElementById('span-pill').textContent = fmtShort(data.finalisation)+' → '+fmtShort(data.hyperEnd)+', '+data.hyperEnd.getFullYear();
+
+  // milestones
+  const msColors = ['var(--c-final)','var(--c-contract)','var(--c-team)','var(--c-p1)','var(--c-p2)','var(--c-p3)','var(--c-p4)','var(--c-hyper)'];
+  document.getElementById('ms').innerHTML = data.milestones.map((m,i)=>`
+    <div class="ms-card" style="border-left-color:${msColors[i]}">
+      <div class="date">${fmtShort(m.date)}, ${m.date.getFullYear()}</div>
+      <div class="name">${m.name}</div>
+      <div class="desc">${m.desc}</div>
+    </div>`).join('');
+
+  // calendar months: from finalisation month through hyperEnd month
+  const startM = new Date(data.finalisation.getFullYear(), data.finalisation.getMonth(), 1);
+  const endM = new Date(data.hyperEnd.getFullYear(), data.hyperEnd.getMonth(), 1);
+  let cells = '';
+  let cur = new Date(startM);
+  while(cur <= endM){
+    const y=cur.getFullYear(), mo=cur.getMonth();
+    const first = new Date(y,mo,1).getDay();
+    const dim = new Date(y,mo+1,0).getDate();
+    let days='';
+    for(let i=0;i<first;i++) days+='<div class="day empty"></div>';
+    for(let d=1; d<=dim; d++){
+      const dd = new Date(y,mo,d);
+      const ph = phaseFor(dd, data.phases);
+      const weekend = (dd.getDay()===0||dd.getDay()===6);
+      const ms = data.milestones.find(m=>sameDay(m.date,dd));
+      let cls='day'; let style='';
+      if(ph){ cls+=' phase'; style=`background:${ph.color}`; }
+      if(weekend) cls+=' weekend';
+      if(sameDay(dd,today)) cls+=' today';
+      days+=`<div class="${cls}" style="${style}">${d}${ms?'<span class="mstar">★</span>':''}</div>`;
+    }
+    cells+=`
+      <div class="month">
+        <div class="month-head">${cur.toLocaleDateString('en-US',{month:'long',year:'numeric'})}</div>
+        <div class="dow"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+        <div class="days">${days}</div>
+      </div>`;
+    cur = new Date(y,mo+1,1);
+  }
+  document.getElementById('cal').innerHTML = cells;
+
+  document.getElementById('foot').textContent =
+    'Calculated from a '+fmtFull(data.finalisation)+' product finalisation. Contract execution '+fmtFull(data.sig)+' · Kickoff '+fmtFull(data.kickoff)+' · Go-Live '+fmtFull(data.goLive)+' · Hypercare ends '+fmtFull(data.hyperEnd)+'. Phase durations follow xponential Digital Proposal v1.0.';
+}
+
+document.getElementById('finalDate').addEventListener('change', render);
+render();
+</script>
+</body>
+</html>
